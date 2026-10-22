@@ -1,0 +1,109 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+
+// Definição da estrutura da Pilha para armazenar char
+typedef struct No {
+    char dado;
+    struct No* prox;
+} No;
+
+typedef struct {
+    No* topo;
+} Pilha;
+
+// Inicializa a pilha
+void inicializar(Pilha* p) {
+    p->topo = NULL;
+}
+
+// Verifica se a pilha está vazia
+bool pilha_vazia(Pilha* p) {
+    return p->topo == NULL;
+}
+
+// Empilha um caractere
+void push(Pilha* p, char c) {
+    No* novo = (No*) malloc(sizeof(No));
+    if (novo == NULL) {
+        printf("Erro de alocacao de memoria!\n");
+        exit(1);
+    }
+    novo->dado = c;
+    novo->prox = p->topo;
+    p->topo = novo;
+}
+
+// Desempilha um caractere (com verificação prévia)
+char pop(Pilha* p) {
+    if (pilha_vazia(p)) {
+        // Conforme enunciado: o pop encerra se a pilha estiver vazia, 
+        // mas faremos a verificação externa antes de chamar.
+        exit(1); 
+    }
+    No* temp = p->topo;
+    char c = temp->dado;
+    p->topo = temp->prox;
+    free(temp);
+    return c;
+}
+
+// Função que verifica se os delimitadores estão balanceados
+void verificar_balanceamento(const char* expressao) {
+    Pilha p;
+    inicializar(&p);
+    
+    int tamanho = strlen(expressao);
+    for (int i = 0; i < tamanho; i++) {
+        char atual = expressao[i];
+        
+        // Se for caractere de abertura, empilha
+        if (atual == '(' || atual == '[' || atual == '{') {
+            push(&p, atual);
+        }
+        // Se for caractere de fechamento
+        else if (atual == ')' || atual == ']' || atual == '}') {
+            // Se a pilha estiver vazia, fechamento sem abertura
+            if (pilha_vazia(&p)) {
+                printf("Expressao: \"%s\"\n-> Nao balanceada: fechamento sem abertura (pilha vazia)\n\n", expressao);
+                return;
+            }
+            
+            char topo = pop(&p);
+            
+            // Verifica se o fechamento combina com a abertura do topo
+            if ((atual == ')' && topo != '(') ||
+                (atual == ']' && topo != '[') ||
+                (atual == '}' && topo != '{')) {
+                printf("Expressao: \"%s\"\n-> Nao balanceada: fechamento na ordem errada\n\n", expressao);
+                // Esvazia o restante da pilha se houver
+                while (!pilha_vazia(&p)) pop(&p);
+                return;
+            }
+        }
+    }
+    
+    // Ao final, se a pilha estiver vazia, está balanceada; caso contrário, sobrou abertura
+    if (pilha_vazia(&p)) {
+        printf("Expressao: \"%s\"\n-> Balanceada\n\n", expressao);
+    } else {
+        printf("Expressao: \"%s\"\n-> Nao balanceada: sobrou uma abertura\n\n", expressao);
+        while (!pilha_vazia(&p)) pop(&p);
+    }
+}
+
+int main() {
+    // Casos de teste obrigatórios
+    verificar_balanceamento("{[()]}}"); // (Ajustado mentalmente para testar o caso)
+    // Vamos usar exatamente os casos do enunciado:
+    
+    printf("=== TESTES OBRIGATORIOS ===\n\n");
+    verificar_balanceamento("{[()]}");
+    verificar_balanceamento("if (a[i] > 0) { x = (a + b) * 2; }");
+    verificar_balanceamento("([)]");
+    verificar_balanceamento("((3 + 2)");
+    verificar_balanceamento(")( ");
+
+    return 0;
+}
